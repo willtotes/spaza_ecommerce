@@ -8,6 +8,32 @@ from .serializers import CartSerializer, CartItemSerializer
 from products.models import Product
 
 # Create your views here.
+def get_cart_for_user(request):
+    if request.user.is_authenticated:
+        cart, created = Cart.objects.get_or_create(user = request.user)
+    else:
+        session_key = request.session.session_key
+        if not session_key:
+            request.session.create()
+            session_key = request.session.session_key
+        cart, created = Cart.objects.get_or_create(session_key = session_key, user = None)
+    return cart
+
+def cart_detail_view(request):
+    cart = get_cart_for_user(request)
+    cart_items = cart.items.all()
+    cart_total = sum(item.total_price for item in cart_items)
+    shipping_cost = 50.00
+    total_with_shipping = cart_total + shipping_cost
+
+    context = {
+        'cart_item': cart_items,
+        'cart_total': cart_total,
+        'shipping_cost': shipping_cost,
+        'total_with_shipping': total_with_shipping
+    }
+    return render(request, 'cart/cart_detail.html', context)
+
 def get_or_create_cart(request):
     if request.user.is_authenticated:
         cart, created = Cart.objects.get_or_create(user = request.user)

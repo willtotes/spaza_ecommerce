@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #FF9800; color: white; padding: 20px; text-align: center; }
+        .content { background: #f9f9f9; padding: 20px; }
+        .order-details { background: white; padding: 15px; margin: 15px 0; border-left: 4px solid #FF9800; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f5f5f5; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>New Order - Your Products</h1>
+        </div>
+        
+        <div class="content">
+            <p>Hello Seller,</p>
+            <p>You have received a new order containing your products!</p>
+            
+            <div class="order-details">
+                <h3>Order #{{ order.id }}</h3>
+                <p><strong>Order Date:</strong> {{ order.created_at|date:"F j, Y g:i A" }}</p>
+                <p><strong>Customer Email:</strong> {{ order.customer.email }}</p>
+            </div>
+            
+            <h3>Your Products in This Order</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ item.product.title }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>R{{ item.price_at_purchase }}</td>
+                        <td>R{{ item.total_price }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" style="text-align: right;"><strong>Your Total:</strong></td>
+                        <td><strong>R{{ total_seller_amount }}</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+            
+            <h3>Delivery Address</h3>
+            <p>
+                {{ order.address.street_address }}<br>
+                {{ order.address.city }}<br>
+                {{ order.address.postal_code }}<br>
+                {{ order.address.country }}
+            </p>
+            
+            <p>Please prepare these items for shipping and update the order status when shipped.</p>
+        </div>
+        
+        <div class="footer">
+            <p>Best regards,<br>The Spaza Platform Team</p>
+        </div>
+    </div>
+</body>
+</html>

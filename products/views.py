@@ -5,9 +5,44 @@ from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from .models import Product, Category
 from .serializers import ProductSerializer, CategorySerializer
-from services.platzi_api import PlatziAPI
 
 # Create your views here.
+def home(request):
+    featured_products = Product.objects.filter(is_active=True).order_by('-created_at')[:8]
+    categories = Category.objects.all()[:6]
+    
+    context = {
+        'featured_products': featured_products,
+        'categories': categories
+    }
+    return render(request, 'home.html', context)
+
+def product_list(request):
+    category = request.GET.get('category')
+    search_query = request.GET.get('q')
+    products = Product.objects.filter(is_active = True)
+    if category:
+        products = products.filter(category = category)
+    if search_query:
+        products = products.filter(
+            Q(title__icontains = search_query) |
+            Q(description__icontains = search_query)
+        )    
+    
+    categories = Category.objects.all()
+    return render(request, 'products/list.html', {
+        'product': products[:50],
+        'categories': categories,
+        'selected_category': category,
+        'search_query': search_query or ''
+    })
+
+def category_list(request):
+    categories = Category.objects.all()
+    return render(request, 'products/categories.html', {
+        'categories': categories
+    })
+
 class ProductListView(generics.ListAPIView):
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
@@ -51,19 +86,6 @@ class CategoryListView(generics.ListAPIView):
     serializer_class = CategorySerializer
     permission_classes = [permissions.AllowAny]
     queryset = Category.objects.all()
-
-@api_view(['POST'])
-@permission_classes([permissions.IsAdminUser])
-def sync_platzi_products(request):
-    try:
-        synced_count = PlatziAPI.sync_products()
-        return Response({
-            'message': f'Successfully synced {synced_count} products from Platzi API'
-        }, status = status.HTTP_200_OK)
-    except Exception as e:
-        return Response({
-            'error': f'failed to sync products: {str(e)}'
-        }, status = status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])

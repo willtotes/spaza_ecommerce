@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}Shopping Cart - Spaza E-Commerce{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">Shopping Cart</h1>
+        </div>
+    </div>
+
+    {% if cart_items %}
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Cart Items ({{ cart_items|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% for item in cart_items %}
+                    <div class="cart-item d-flex align-items-center border-bottom pb-3 mb-3">
+                        <img src="{{ item.product.image_url }}" alt="{{ item.product.title }}" 
+                             class="img-thumbnail me-3" style="width: 80px; height: 80px; object-fit: cover;"
+                             onerror="this.src='https://via.placeholder.com/80'">
+                        
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">{{ item.product.title }}</h6>
+                            <p class="text-muted small mb-1">{{ item.product.category }}</p>
+                            <p class="text-primary fw-bold mb-0">R{{ item.product.price }}</p>
+                        </div>
+                        
+                        <div class="quantity-controls d-flex align-items-center">
+                            <button class="btn btn-outline-secondary btn-sm update-quantity" 
+                                    data-item-id="{{ item.id }}" data-action="decrease">-</button>
+                            <span class="mx-2 quantity-display">{{ item.quantity }}</span>
+                            <button class="btn btn-outline-secondary btn-sm update-quantity" 
+                                    data-item-id="{{ item.id }}" data-action="increase">+</button>
+                        </div>
+                        
+                        <div class="ms-3">
+                            <strong class="text-primary">R{{ item.total_price }}</strong>
+                        </div>
+                        
+                        <button class="btn btn-danger btn-sm ms-3 remove-item" 
+                                data-item-id="{{ item.id }}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span>R{{ cart_total }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping:</span>
+                        <span>R{{ shipping_cost }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Total:</strong>
+                        <strong class="text-primary">R{{ total_with_shipping }}</strong>
+                    </div>
+                    
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'checkout' %}" class="btn btn-primary w-100">Proceed to Checkout</a>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <p class="mb-2">Please login to checkout</p>
+                        <a href="{% url 'login' %}?next={% url 'cart-detail' %}" class="btn btn-primary btn-sm">Login</a>
+                    </div>
+                    {% endif %}
+                    
+                    <a href="{% url 'product-list' %}" class="btn btn-outline-secondary w-100 mt-2">Continue Shopping</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+        <h3>Your cart is empty</h3>
+        <p class="text-muted">Add some products to your cart to get started!</p>
+        <a href="{% url 'product-list' %}" class="btn btn-primary">Start Shopping</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.update-quantity').forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = this.dataset.itemId;
+            const action = this.dataset.action;
+            
+            fetch(`/api/cart/update/${itemId}/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    quantity: action === 'increase' ? 
+                        parseInt(this.parentElement.querySelector('.quantity-display').textContent) + 1 :
+                        parseInt(this.parentElement.querySelector('.quantity-display').textContent) - 1
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                location.reload(); // Simple reload for now
+            })
+            .catch(error => {
+                console.error('Error updating quantity:', error);
+                alert('Error updating quantity');
+            });
+        });
+    });
+    
+    document.querySelectorAll('.remove-item').forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = this.dataset.itemId;
+            
+            if (confirm('Are you sure you want to remove this item?')) {
+                fetch(`/api/cart/remove/${itemId}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    location.reload();
+                })
+                .catch(error => {
+                    console.error('Error removing item:', error);
+                    alert('Error removing item');
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
